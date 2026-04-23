@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Instagram</title>
+
+<style>
+body{
+margin:0;
+background:#000;
+color:#fff;
+font-family:-apple-system,BlinkMacSystemFont,sans-serif;
+}
+
+/* HEADER */
+header{
+display:flex;
+justify-content:space-between;
+align-items:center;
+padding:10px;
+border-bottom:1px solid #222;
+position:sticky;
+top:0;
+background:black;
+z-index:10;
+}
+
+.logo{
+font-family:cursive;
+font-size:22px;
+}
+
+/* STORIES */
+.stories{
+display:flex;
+overflow-x:auto;
+padding:10px;
+border-bottom:1px solid #222;
+}
+.story{
+margin-right:12px;
+text-align:center;
+font-size:12px;
+cursor:pointer;
+}
+.story img{
+width:65px;
+height:65px;
+border-radius:50%;
+padding:2px;
+background:linear-gradient(45deg,#feda75,#d62976,#962fbf);
+}
+
+/* POST */
+.post{
+border-bottom:1px solid #222;
+}
+.post-header{
+display:flex;
+align-items:center;
+padding:10px;
+cursor:pointer;
+}
+.post-header img{
+width:35px;
+height:35px;
+border-radius:50%;
+margin-right:10px;
+}
+.post img,.post video{
+width:100%;
+max-height:500px;
+object-fit:cover;
+}
+
+/* ACTION */
+.actions{
+padding:10px;
+}
+.left span{
+font-size:22px;
+margin-right:15px;
+cursor:pointer;
+}
+
+/* TEXT */
+.likes{
+font-weight:bold;
+padding:0 10px;
+}
+.caption{
+padding:5px 10px;
+font-size:14px;
+}
+
+/* NAV */
+.nav{
+position:fixed;
+bottom:0;
+width:100%;
+background:black;
+display:flex;
+justify-content:space-around;
+padding:10px;
+border-top:1px solid #222;
+}
+.nav span{
+font-size:22px;
+cursor:pointer;
+}
+
+/* PAGE */
+.page{
+display:none;
+padding-bottom:70px;
+}
+.active{
+display:block;
+}
+
+/* PROFILE */
+.profile{
+padding:15px;
+}
+.profile img{
+width:80px;
+border-radius:50%;
+}
+.grid{
+display:grid;
+grid-template-columns:repeat(3,1fr);
+gap:2px;
+}
+.grid img{
+width:100%;
+}
+
+/* HEART */
+.heart{
+position:absolute;
+top:40%;
+left:50%;
+transform:translate(-50%,-50%) scale(0);
+font-size:80px;
+opacity:0;
+transition:.3s;
+}
+.show{
+transform:translate(-50%,-50%) scale(1);
+opacity:1;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<span onclick="upload()">➕</span>
+<div class="logo">Instagram</div>
+<span onclick="nav(this,'dm')">💬</span>
+</header>
+
+<input type="file" id="fileInput" hidden accept="image/*,video/*">
+
+<!-- HOME -->
+<div id="home" class="page active">
+
+<div class="stories">
+<div class="story" onclick="openUser('andi')">
+<img src="https://i.pravatar.cc/60?1"><p>andi</p>
+</div>
+<div class="story" onclick="openUser('budi')">
+<img src="https://i.pravatar.cc/60?2"><p>budi</p>
+</div>
+</div>
+
+<div id="feed"></div>
+
+</div>
+
+<!-- REELS -->
+<div id="reels" class="page"></div>
+
+<!-- SEARCH -->
+<div id="search" class="page">
+<input placeholder="Cari..." onkeyup="searchUser(this.value)">
+<ul id="hasil"></ul>
+</div>
+
+<!-- DM -->
+<div id="dm" class="page">
+<div id="chatBox"></div>
+<input id="msg"><button onclick="sendMsg()">Kirim</button>
+</div>
+
+<!-- PROFILE -->
+<div id="profile" class="page"></div>
+
+<!-- NAV -->
+<div class="nav">
+<span onclick="nav(this,'home')">🏠</span>
+<span onclick="nav(this,'search')">🔍</span>
+<span onclick="nav(this,'reels')">🎬</span>
+<span onclick="nav(this,'profile')">👤</span>
+</div>
+
+<script>
+
+let users=["andi","budi","citra","dinda"];
+let myPosts=[];
+
+/* NAV */
+function nav(el,page){
+document.querySelectorAll(".nav span").forEach(x=>x.style.color="#fff");
+el.style.color="red";
+
+document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+document.getElementById(page).classList.add("active");
+
+if(page=="reels") renderReels();
+}
+
+/* FEED */
+function generateFeed(){
+let feed=document.getElementById("feed");
+feed.innerHTML="";
+
+for(let i=0;i<10;i++){
+let user=users[Math.floor(Math.random()*users.length)];
+
+feed.innerHTML+=`
+<div class="post">
+
+<div class="post-header" onclick="openUser('${user}')">
+<img src="https://i.pravatar.cc/40?${i}">
+<b>${user}</b>
+</div>
+
+<div style="position:relative;" ondblclick="doubleLike(this)">
+<img src="https://picsum.photos/400/50${i}">
+<div class="heart">❤️</div>
+</div>
+
+<div class="actions">
+<div class="left">
+<span onclick="like(this)">🤍</span>
+<span onclick="comment()">💬</span>
+<span onclick="share()">📤</span>
+<span onclick="save(this)">🔖</span>
+</div>
+</div>
+
+<div class="likes">0 likes</div>
+<div class="caption"><b>${user}</b> foto keren 🔥</div>
+
+</div>`;
+}
+
+myPosts.forEach(p=>{
+feed.innerHTML=p+feed.innerHTML;
+});
+}
+
+/* LIKE */
+function like(el){
+let likes=el.closest(".actions").nextElementSibling;
+let count=parseInt(likes.innerText)||0;
+
+if(el.innerText=="🤍"){el.innerText="❤️";count++;}
+else{el.innerText="🤍";count--;}
+
+likes.innerText=count+" likes";
+}
+
+/* DOUBLE TAP */
+function doubleLike(post){
+let heart=post.querySelector(".heart");
+heart.classList.add("show");
+setTimeout(()=>heart.classList.remove("show"),500);
+
+let btn=post.parentElement.querySelector(".left span");
+if(btn.innerText=="🤍") like(btn);
+}
+
+/* UPLOAD */
+function upload(){
+document.getElementById("fileInput").click();
+}
+
+fileInput.onchange=function(){
+let file=this.files[0];
+if(!file)return;
+
+let url=URL.createObjectURL(file);
+
+let post=`
+<div class="post">
+<div class="post-header">
+<img src="https://i.pravatar.cc/40">
+<b>you</b>
+</div>
+${file.type.startsWith("video")
+? `<video src="${url}" controls></video>`
+: `<img src="${url}">`}
+</div>`;
+
+myPosts.unshift(post);
+generateFeed();
+};
+
+/* REELS */
+function renderReels(){
+let r=document.getElementById("reels");
+r.innerHTML="";
+
+for(let i=0;i<5;i++){
+r.innerHTML+=`
+<video src="https://www.w3schools.com/html/mov_bbb.mp4"
+autoplay muted loop controls
+style="width:100%;height:90vh;object-fit:cover;">
+</video>`;
+}
+}
+
+/* SEARCH */
+function searchUser(k){
+let hasil=document.getElementById("hasil");
+hasil.innerHTML="";
+
+users.filter(u=>u.includes(k)).forEach(u=>{
+let li=document.createElement("li");
+li.innerText=u;
+li.onclick=()=>openUser(u);
+hasil.appendChild(li);
+});
+}
+
+/* PROFILE */
+function openUser(user){
+let p=document.getElementById("profile");
+
+p.innerHTML=`
+<div class="profile">
+<img src="https://i.pravatar.cc/80">
+<h2>${user}</h2>
+<p>10 posts • 100 followers • 50 following</p>
+</div>
+
+<div class="grid">
+${[1,2,3,4,5,6].map(i=>`<img src="https://picsum.photos/200/20${i}">`).join("")}
+</div>
+`;
+
+nav(document.querySelectorAll(".nav span")[3],"profile");
+}
+
+/* DM */
+function sendMsg(){
+let msg=document.getElementById("msg");
+if(msg.value){
+let div=document.createElement("div");
+div.innerText=msg.value;
+document.getElementById("chatBox").appendChild(div);
+msg.value="";
+}
+}
+
+/* OTHER */
+function save(el){el.innerText=el.innerText=="🔖"?"✅":"🔖";}
+function share(){alert("Post dibagikan")}
+function comment(){alert("Komentar IG")}
+
+/* INIT */
+generateFeed();
+
+</script>
+
+</body>
+</html>
